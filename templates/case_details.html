@@ -1,0 +1,308 @@
+{% extends "base.html" %}
+
+{% block title %}Case Details - Court Data Fetcher{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <!-- Back Navigation -->
+        <div class="mb-3">
+            <a href="javascript:history.back()" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Back to Results
+            </a>
+            <a href="{{ url_for('index') }}" class="btn btn-outline-primary">
+                <i class="fas fa-search me-1"></i>New Search
+            </a>
+        </div>
+
+        <!-- Case Information -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-file-alt me-2"></i>Case Details
+                </h4>
+            </div>
+            <div class="card-body">
+                {% if details.case_info %}
+                    <div class="row">
+                        {% for key, value in details.case_info.items() %}
+                        <div class="col-md-6 mb-3">
+                            <strong>{{ key }}:</strong>
+                            <span class="text-muted">{{ value or 'Not available' }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Case information is being processed. Some details may not be available yet.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Parties Information -->
+        {% if details.parties and details.parties|length > 0 %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-users me-2"></i>Parties Involved
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Party Type</th>
+                                <th>Name</th>
+                                <th>Advocate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for party in details.parties %}
+                            <tr>
+                                <td><span class="badge bg-secondary">{{ party.type or 'Unknown' }}</span></td>
+                                <td>{{ party.name or 'Not specified' }}</td>
+                                <td>{{ party.advocate or 'Not specified' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Orders and Judgments -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-gavel me-2"></i>Orders & Judgments
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if details.orders and details.orders|length > 0 %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Order/Judgment</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in details.orders %}
+                                <tr>
+                                    <td>
+                                        {% if order.date %}
+                                            <span class="badge bg-info">{{ order.date }}</span>
+                                        {% else %}
+                                            <span class="text-muted">Date not available</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <strong>{{ order.title or 'Order/Judgment' }}</strong>
+                                        {% if order.description %}
+                                            <br><small class="text-muted">{{ order.description }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if order.url %}
+                                            <a href="{{ url_for('download_pdf', pdf_url=order.url) }}" 
+                                               class="btn btn-outline-danger btn-sm" target="_blank">
+                                                <i class="fas fa-download me-1"></i>Download PDF
+                                            </a>
+                                        {% else %}
+                                            <span class="text-muted small">PDF not available</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        No orders or judgments are currently available for this case. This could mean:
+                        <ul class="mb-0 mt-2">
+                            <li>The case is still pending initial hearing</li>
+                            <li>Orders haven't been digitized yet</li>
+                            <li>Documents are not publicly accessible</li>
+                        </ul>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Hearing History -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-calendar-alt me-2"></i>Hearing History
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if details.hearings and details.hearings|length > 0 %}
+                    <div class="timeline">
+                        {% for hearing in details.hearings %}
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-primary"></div>
+                            <div class="timeline-content">
+                                <h6 class="timeline-title">{{ hearing.date or 'Date not available' }}</h6>
+                                <p class="timeline-text">{{ hearing.purpose or 'Hearing purpose not specified' }}</p>
+                                {% if hearing.next_date %}
+                                    <small class="text-muted">Next hearing: {{ hearing.next_date }}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Hearing history is not available or has not been digitized for this case.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Case Status Summary -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-line me-2"></i>Case Status Summary
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="text-center p-3 border rounded">
+                            <i class="fas fa-clock fa-2x text-warning mb-2"></i>
+                            <h6>Current Status</h6>
+                            <p class="text-muted">{{ details.case_info.get('Status', 'Pending') if details.case_info else 'Unknown' }}</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center p-3 border rounded">
+                            <i class="fas fa-file-alt fa-2x text-info mb-2"></i>
+                            <h6>Total Orders</h6>
+                            <p class="text-muted">{{ details.orders|length if details.orders else 0 }}</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center p-3 border rounded">
+                            <i class="fas fa-calendar fa-2x text-success mb-2"></i>
+                            <h6>Total Hearings</h6>
+                            <p class="text-muted">{{ details.hearings|length if details.hearings else 0 }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Print case details
+function printCaseDetails() {
+    window.print();
+}
+
+// Export case summary (placeholder)
+function exportCaseSummary() {
+    alert('Export functionality would be implemented here. This could generate a PDF summary or CSV export of case information.');
+}
+
+// Add action buttons
+$(document).ready(function() {
+    const actionButtons = `
+        <div class="d-print-none mb-3 text-end">
+            <button onclick="printCaseDetails()" class="btn btn-outline-secondary btn-sm me-2">
+                <i class="fas fa-print me-1"></i>Print Details
+            </button>
+            <button onclick="exportCaseSummary()" class="btn btn-outline-info btn-sm">
+                <i class="fas fa-file-export me-1"></i>Export Summary
+            </button>
+        </div>
+    `;
+    
+    $('.container .row .col-12').prepend(actionButtons);
+});
+</script>
+
+<style>
+/* Timeline styles */
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #dee2e6;
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 30px;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: -22px;
+    top: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 2px #dee2e6;
+}
+
+.timeline-content {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 8px;
+    border-left: 3px solid #007bff;
+}
+
+.timeline-title {
+    margin-bottom: 5px;
+    color: #495057;
+}
+
+.timeline-text {
+    margin-bottom: 5px;
+    color: #6c757d;
+}
+
+@media print {
+    .d-print-none {
+        display: none !important;
+    }
+    
+    .card {
+        border: 1px solid #dee2e6 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+    
+    .btn {
+        display: none !important;
+    }
+    
+    .timeline-marker {
+        background: #000 !important;
+    }
+}
+</style>
+{% endblock %}

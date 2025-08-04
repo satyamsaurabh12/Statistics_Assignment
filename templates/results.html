@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}Search Results - Court Data Fetcher{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <!-- Search Summary -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-check-circle me-2"></i>Search Results
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-search me-1"></i>Search Parameters:</h6>
+                        <ul class="list-unstyled small">
+                            <li><strong>Case Number:</strong> {{ search_params.case_number }}</li>
+                            <li><strong>Filing Year:</strong> {{ search_params.filing_year }}</li>
+                            <li><strong>State:</strong> {{ search_params.state_code }}</li>
+                            <li><strong>District:</strong> {{ search_params.district_code }}</li>
+                            {% if search_params.case_type %}
+                            <li><strong>Case Type:</strong> {{ search_params.case_type }}</li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-chart-bar me-1"></i>Results Summary:</h6>
+                        <ul class="list-unstyled small">
+                            <li><strong>Cases Found:</strong> {{ results.count if results.cases else 0 }}</li>
+                            <li><strong>Search Time:</strong> {{ moment().format('YYYY-MM-DD HH:mm:ss') }}</li>
+                            <li><strong>Status:</strong> <span class="badge bg-success">Success</span></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <a href="{{ url_for('index') }}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-arrow-left me-1"></i>New Search
+                    </a>
+                    <a href="{{ url_for('query_history') }}" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-history me-1"></i>View History
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results -->
+        {% if results.cases and results.cases|length > 0 %}
+            {% for case in results.cases %}
+            <div class="card mb-3">
+                <div class="card-header">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h5 class="mb-0">
+                                <i class="fas fa-file-alt me-2"></i>
+                                Case: {{ case.case_number or 'N/A' }}
+                            </h5>
+                        </div>
+                        <div class="col-auto">
+                            {% if case.status %}
+                                <span class="badge bg-info">{{ case.status }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h6><i class="fas fa-users me-1"></i>Parties:</h6>
+                            <p class="mb-2">{{ case.parties or 'Not available' }}</p>
+                            
+                            <div class="row">
+                                <div class="col-sm-6">
+                                    <h6><i class="fas fa-calendar me-1"></i>Filing Date:</h6>
+                                    <p class="mb-2">{{ case.filing_date or 'Not available' }}</p>
+                                </div>
+                                <div class="col-sm-6">
+                                    <h6><i class="fas fa-calendar-check me-1"></i>Next Hearing:</h6>
+                                    <p class="mb-2">{{ case.next_hearing or 'Not scheduled' }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <h6><i class="fas fa-tools me-1"></i>Actions:</h6>
+                            {% if case.details_url %}
+                                <a href="{{ url_for('case_details', details_url=case.details_url) }}" 
+                                   class="btn btn-primary btn-sm mb-2 w-100">
+                                    <i class="fas fa-eye me-1"></i>View Details
+                                </a>
+                            {% endif %}
+                            
+                            <!-- Mock PDF download links (in real implementation, these would come from parsed data) -->
+                            <div class="dropdown">
+                                <button class="btn btn-outline-danger btn-sm dropdown-toggle w-100" type="button" 
+                                        data-bs-toggle="dropdown">
+                                    <i class="fas fa-file-pdf me-1"></i>Download PDFs
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" href="#" onclick="downloadPDF('latest_order')">
+                                        <i class="fas fa-download me-1"></i>Latest Order
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="downloadPDF('case_history')">
+                                        <i class="fas fa-download me-1"></i>Case History
+                                    </a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item text-muted" href="#">
+                                        <i class="fas fa-info-circle me-1"></i>More PDFs in Details
+                                    </a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <!-- No Results -->
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <h4 class="text-muted">No Cases Found</h4>
+                    <p class="text-muted">
+                        No cases were found matching your search criteria. This could mean:
+                    </p>
+                    <ul class="list-unstyled text-muted">
+                        <li><i class="fas fa-circle fa-xs me-2"></i>The case number or year might be incorrect</li>
+                        <li><i class="fas fa-circle fa-xs me-2"></i>The case might be in a different district or state</li>
+                        <li><i class="fas fa-circle fa-xs me-2"></i>The case might not be digitized yet</li>
+                        <li><i class="fas fa-circle fa-xs me-2"></i>There might be a temporary issue with the court website</li>
+                    </ul>
+                    <div class="mt-4">
+                        <a href="{{ url_for('index') }}" class="btn btn-primary">
+                            <i class="fas fa-arrow-left me-1"></i>Try Another Search
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Additional Information -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>Important Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-shield-alt me-1"></i>Data Source:</h6>
+                        <p class="small text-muted">
+                            Information retrieved from the official eCourts portal of Indian District Courts. 
+                            Data accuracy depends on court digitization and updates.
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-clock me-1"></i>Data Freshness:</h6>
+                        <p class="small text-muted">
+                            Case information is fetched in real-time from court servers. 
+                            Some data may have a delay of 24-48 hours from actual court proceedings.
+                        </p>
+                    </div>
+                </div>
+                <div class="alert alert-warning mt-3">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Disclaimer:</strong> This is an unofficial tool for educational purposes. 
+                    For official case status and documents, please visit the court directly or use official eCourts services.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function downloadPDF(type) {
+    // In a real implementation, this would construct the actual PDF URL
+    // For now, we'll show a placeholder message
+    alert(`PDF download for ${type} would be implemented here. In the actual system, this would fetch the PDF from the court's servers.`);
+}
+
+// Auto-refresh functionality (optional)
+function refreshResults() {
+    if (confirm('Do you want to refresh the search results? This will perform the search again.')) {
+        // In a real implementation, you might want to re-submit the search
+        location.reload();
+    }
+}
+
+// Print functionality
+function printResults() {
+    window.print();
+}
+
+// Add print and refresh buttons to the page
+$(document).ready(function() {
+    const actionButtons = `
+        <div class="d-print-none mb-3">
+            <button onclick="printResults()" class="btn btn-outline-secondary btn-sm me-2">
+                <i class="fas fa-print me-1"></i>Print Results
+            </button>
+            <button onclick="refreshResults()" class="btn btn-outline-info btn-sm">
+                <i class="fas fa-sync-alt me-1"></i>Refresh
+            </button>
+        </div>
+    `;
+    
+    $('.container').prepend(actionButtons);
+});
+</script>
+
+<style>
+@media print {
+    .d-print-none {
+        display: none !important;
+    }
+    
+    .card {
+        border: 1px solid #dee2e6 !important;
+        box-shadow: none !important;
+    }
+    
+    .btn {
+        display: none !important;
+    }
+}
+</style>
+{% endblock %}

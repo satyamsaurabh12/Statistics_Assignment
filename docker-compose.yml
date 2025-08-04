@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  court-fetcher:
+    build: .
+    container_name: court-data-fetcher
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    environment:
+      - FLASK_ENV=production
+      - DATABASE_URL=sqlite:///data/court_data.db
+      - SECRET_KEY=your-production-secret-key-change-this
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: Add nginx reverse proxy
+  nginx:
+    image: nginx:alpine
+    container_name: court-fetcher-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - court-fetcher
+    restart: unless-stopped
+    profiles:
+      - production
+
+volumes:
+  data:
+    driver: local
+  logs:
+    driver: local
