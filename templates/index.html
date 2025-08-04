@@ -1,0 +1,361 @@
+{% extends "base.html" %}
+
+{% block title %}Search Cases - Court Data Fetcher{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-search me-2"></i>Search Court Cases
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Target Court:</strong> Indian District Courts via eCourts Portal<br>
+                    <strong>Search Method:</strong> Case Number with Filing Year<br>
+                    <strong>CAPTCHA Strategy:</strong> Manual entry required for each search
+                </div>
+
+                <form id="searchForm" method="POST" action="{{ url_for('search_case') }}">
+                    <!-- State Selection -->
+                    <div class="mb-3">
+                        <label for="state_code" class="form-label">
+                            <i class="fas fa-map-marker-alt me-1"></i>State *
+                        </label>
+                        <select class="form-select" id="state_code" name="state_code" required>
+                            <option value="">Select State</option>
+                        </select>
+                        <div class="form-text">Choose the state where the case was filed</div>
+                    </div>
+
+                    <!-- District Selection -->
+                    <div class="mb-3">
+                        <label for="district_code" class="form-label">
+                            <i class="fas fa-building me-1"></i>District *
+                        </label>
+                        <select class="form-select" id="district_code" name="district_code" required disabled>
+                            <option value="">Select District</option>
+                        </select>
+                        <div class="form-text">Select the district court</div>
+                    </div>
+
+                    <!-- Court Complex Selection -->
+                    <div class="mb-3">
+                        <label for="complex_code" class="form-label">
+                            <i class="fas fa-landmark me-1"></i>Court Complex
+                        </label>
+                        <select class="form-select" id="complex_code" name="complex_code" disabled>
+                            <option value="">Select Court Complex</option>
+                        </select>
+                        <div class="form-text">Choose the specific court complex (optional)</div>
+                    </div>
+
+                    <!-- Establishment Selection -->
+                    <div class="mb-3">
+                        <label for="establishment_code" class="form-label">
+                            <i class="fas fa-gavel me-1"></i>Establishment
+                        </label>
+                        <select class="form-select" id="establishment_code" name="establishment_code" disabled>
+                            <option value="">Select Establishment</option>
+                        </select>
+                        <div class="form-text">Select the court establishment (optional)</div>
+                    </div>
+
+                    <!-- Case Type Selection -->
+                    <div class="mb-3">
+                        <label for="case_type" class="form-label">
+                            <i class="fas fa-folder me-1"></i>Case Type
+                        </label>
+                        <select class="form-select" id="case_type" name="case_type" disabled>
+                            <option value="">Select Case Type</option>
+                        </select>
+                        <div class="form-text">Choose the type of case (optional but recommended)</div>
+                    </div>
+
+                    <!-- Case Number -->
+                    <div class="mb-3">
+                        <label for="case_number" class="form-label">
+                            <i class="fas fa-hashtag me-1"></i>Case Number *
+                        </label>
+                        <input type="text" class="form-control" id="case_number" name="case_number" required
+                               placeholder="Enter case registration number (e.g., 123, 456/2023)">
+                        <div class="form-text">Enter the case registration number without case type prefix</div>
+                    </div>
+
+                    <!-- Filing Year -->
+                    <div class="mb-3">
+                        <label for="filing_year" class="form-label">
+                            <i class="fas fa-calendar me-1"></i>Filing Year *
+                        </label>
+                        <select class="form-select" id="filing_year" name="filing_year" required>
+                            <option value="">Select Year</option>
+                            {% for year in range(2024, 1999, -1) %}
+                                <option value="{{ year }}">{{ year }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Year when the case was filed</div>
+                    </div>
+
+                    <!-- CAPTCHA Section -->
+                    <div class="mb-3">
+                        <label for="captcha" class="form-label">
+                            <i class="fas fa-shield-alt me-1"></i>CAPTCHA Verification *
+                        </label>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div id="captcha-container" class="border rounded p-3 text-center bg-light">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading CAPTCHA...</span>
+                                    </div>
+                                    <p class="mt-2 mb-0 text-muted">Loading CAPTCHA image...</p>
+                                </div>
+                                <button type="button" id="refresh-captcha" class="btn btn-outline-secondary btn-sm mt-2 w-100">
+                                    <i class="fas fa-sync-alt me-1"></i>Refresh CAPTCHA
+                                </button>
+                            </div>
+                            <div class="col-md-6">
+                                <input type="text" class="form-control" id="captcha" name="captcha" required
+                                       placeholder="Enter CAPTCHA text" autocomplete="off">
+                                <div class="form-text">Enter the characters shown in the image</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg" id="searchBtn">
+                            <i class="fas fa-search me-2"></i>Search Case
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Help Section -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-question-circle me-2"></i>How to Use
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-list-ol me-1"></i>Search Steps:</h6>
+                        <ol class="small">
+                            <li>Select your state and district</li>
+                            <li>Choose court complex and establishment (if available)</li>
+                            <li>Select case type (recommended)</li>
+                            <li>Enter case number and filing year</li>
+                            <li>Complete CAPTCHA verification</li>
+                            <li>Click "Search Case" to fetch results</li>
+                        </ol>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-lightbulb me-1"></i>Tips:</h6>
+                        <ul class="small">
+                            <li>Case numbers are usually numeric (e.g., 123, 456)</li>
+                            <li>Filing year is mandatory for accurate search</li>
+                            <li>CAPTCHA is required to prevent automated abuse</li>
+                            <li>All searches are logged for analysis</li>
+                            <li>PDF documents can be downloaded from results</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+$(document).ready(function() {
+    // Load initial data
+    loadStates();
+    loadCaptcha();
+    
+    // Cascade dropdowns
+    $('#state_code').change(function() {
+        const stateCode = $(this).val();
+        if (stateCode) {
+            loadDistricts(stateCode);
+        } else {
+            resetDropdowns(['district_code', 'complex_code', 'establishment_code', 'case_type']);
+        }
+    });
+    
+    $('#district_code').change(function() {
+        const stateCode = $('#state_code').val();
+        const districtCode = $(this).val();
+        if (stateCode && districtCode) {
+            loadComplexes(stateCode, districtCode);
+        } else {
+            resetDropdowns(['complex_code', 'establishment_code', 'case_type']);
+        }
+    });
+    
+    $('#complex_code').change(function() {
+        const stateCode = $('#state_code').val();
+        const districtCode = $('#district_code').val();
+        const complexCode = $(this).val();
+        if (stateCode && districtCode && complexCode) {
+            loadEstablishments(stateCode, districtCode, complexCode);
+        } else {
+            resetDropdowns(['establishment_code', 'case_type']);
+        }
+    });
+    
+    $('#establishment_code').change(function() {
+        const stateCode = $('#state_code').val();
+        const districtCode = $('#district_code').val();
+        const complexCode = $('#complex_code').val();
+        const establishmentCode = $(this).val();
+        if (stateCode && districtCode && complexCode && establishmentCode) {
+            loadCaseTypes(stateCode, districtCode, complexCode, establishmentCode);
+        } else {
+            resetDropdowns(['case_type']);
+        }
+    });
+    
+    // CAPTCHA refresh
+    $('#refresh-captcha').click(function() {
+        loadCaptcha();
+    });
+    
+    // Form submission
+    $('#searchForm').submit(function(e) {
+        const btn = $('#searchBtn');
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>Searching...');
+        
+        // Re-enable button after 10 seconds to prevent permanent lock
+        setTimeout(function() {
+            btn.prop('disabled', false).html('<i class="fas fa-search me-2"></i>Search Case');
+        }, 10000);
+    });
+});
+
+function loadStates() {
+    $.get('/api/states')
+        .done(function(data) {
+            const select = $('#state_code');
+            select.empty().append('<option value="">Select State</option>');
+            data.forEach(function(state) {
+                select.append(`<option value="${state.code}">${state.name}</option>`);
+            });
+        })
+        .fail(function() {
+            showError('Failed to load states');
+        });
+}
+
+function loadDistricts(stateCode) {
+    const select = $('#district_code');
+    select.prop('disabled', true).empty().append('<option value="">Loading...</option>');
+    
+    $.get(`/api/districts/${stateCode}`)
+        .done(function(data) {
+            select.empty().append('<option value="">Select District</option>');
+            data.forEach(function(district) {
+                select.append(`<option value="${district.code}">${district.name}</option>`);
+            });
+            select.prop('disabled', false);
+        })
+        .fail(function() {
+            select.empty().append('<option value="">Failed to load</option>');
+            showError('Failed to load districts');
+        });
+}
+
+function loadComplexes(stateCode, districtCode) {
+    const select = $('#complex_code');
+    select.prop('disabled', true).empty().append('<option value="">Loading...</option>');
+    
+    $.get(`/api/complexes/${stateCode}/${districtCode}`)
+        .done(function(data) {
+            select.empty().append('<option value="">Select Court Complex</option>');
+            data.forEach(function(complex) {
+                select.append(`<option value="${complex.code}">${complex.name}</option>`);
+            });
+            select.prop('disabled', false);
+        })
+        .fail(function() {
+            select.empty().append('<option value="">Failed to load</option>');
+            showError('Failed to load court complexes');
+        });
+}
+
+function loadEstablishments(stateCode, districtCode, complexCode) {
+    const select = $('#establishment_code');
+    select.prop('disabled', true).empty().append('<option value="">Loading...</option>');
+    
+    $.get(`/api/establishments/${stateCode}/${districtCode}/${complexCode}`)
+        .done(function(data) {
+            select.empty().append('<option value="">Select Establishment</option>');
+            data.forEach(function(establishment) {
+                select.append(`<option value="${establishment.code}">${establishment.name}</option>`);
+            });
+            select.prop('disabled', false);
+        })
+        .fail(function() {
+            select.empty().append('<option value="">Failed to load</option>');
+            showError('Failed to load establishments');
+        });
+}
+
+function loadCaseTypes(stateCode, districtCode, complexCode, establishmentCode) {
+    const select = $('#case_type');
+    select.prop('disabled', true).empty().append('<option value="">Loading...</option>');
+    
+    $.get(`/api/case-types/${stateCode}/${districtCode}/${complexCode}/${establishmentCode}`)
+        .done(function(data) {
+            select.empty().append('<option value="">Select Case Type</option>');
+            data.forEach(function(caseType) {
+                select.append(`<option value="${caseType.code}">${caseType.name}</option>`);
+            });
+            select.prop('disabled', false);
+        })
+        .fail(function() {
+            select.empty().append('<option value="">Failed to load</option>');
+            showError('Failed to load case types');
+        });
+}
+
+function loadCaptcha() {
+    const container = $('#captcha-container');
+    container.html(`
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading CAPTCHA...</span>
+        </div>
+        <p class="mt-2 mb-0 text-muted">Loading CAPTCHA image...</p>
+    `);
+    
+    $.get('/api/captcha')
+        .done(function(data) {
+            if (data.captcha_image) {
+                container.html(`<img src="${data.captcha_image}" alt="CAPTCHA" class="img-fluid" style="max-height: 60px;">`);
+            } else {
+                container.html('<p class="text-danger mb-0">Failed to load CAPTCHA</p>');
+            }
+        })
+        .fail(function() {
+            container.html('<p class="text-danger mb-0">Failed to load CAPTCHA</p>');
+            showError('Failed to load CAPTCHA');
+        });
+}
+
+function resetDropdowns(dropdownIds) {
+    dropdownIds.forEach(function(id) {
+        $(`#${id}`).empty().append('<option value="">Select...</option>').prop('disabled', true);
+    });
+}
+
+function showError(message) {
+    // Simple error display - in production, you might want to use toasts or better notifications
+    console.error(message);
+}
+</script>
+{% endblock %}
